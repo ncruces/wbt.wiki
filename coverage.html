@@ -1,0 +1,982 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>wbt: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/ncruces/wbt/balance.go (100.0%)</option>
+				
+				<option value="file1">github.com/ncruces/wbt/cmp.go (100.0%)</option>
+				
+				<option value="file2">github.com/ncruces/wbt/iter.go (100.0%)</option>
+				
+				<option value="file3">github.com/ncruces/wbt/join.go (100.0%)</option>
+				
+				<option value="file4">github.com/ncruces/wbt/make.go (100.0%)</option>
+				
+				<option value="file5">github.com/ncruces/wbt/set.go (100.0%)</option>
+				
+				<option value="file6">github.com/ncruces/wbt/stats.go (100.0%)</option>
+				
+				<option value="file7">github.com/ncruces/wbt/tree.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package wbt
+
+import "cmp"
+
+// https://yoichihirai.com/bst.pdf
+
+const (
+        delta_p, delta_q = 5, 2
+        gamma_p, gamma_q = 3, 2
+)
+
+func (tree *Tree[K, V]) left_rebalance() *Tree[K, V] <span class="cov8" title="1">{
+        if !is_heavy(tree.Left(), tree.Right()) </span><span class="cov8" title="1">{
+                return tree.fixup()
+        }</span>
+        <span class="cov8" title="1">frst := *tree.left
+        if is_single(frst.Right(), frst.Left()) </span><span class="cov8" title="1">{
+                tree.left = frst.right
+                frst.right = tree.fixup()
+                return frst.fixup()
+        }</span>
+        <span class="cov8" title="1">scnd := *frst.right
+        tree.left = scnd.right
+        scnd.right = tree.fixup()
+        frst.right = scnd.left
+        scnd.left = frst.fixup()
+        return scnd.fixup()</span>
+}
+
+func (tree *Tree[K, V]) right_rebalance() *Tree[K, V] <span class="cov8" title="1">{
+        if !is_heavy(tree.Right(), tree.Left()) </span><span class="cov8" title="1">{
+                return tree.fixup()
+        }</span>
+        <span class="cov8" title="1">frst := *tree.right
+        if is_single(frst.Left(), frst.Right()) </span><span class="cov8" title="1">{
+                tree.right = frst.left
+                frst.left = tree.fixup()
+                return frst.fixup()
+        }</span>
+        <span class="cov8" title="1">scnd := *frst.left
+        tree.right = scnd.left
+        scnd.left = tree.fixup()
+        frst.left = scnd.right
+        scnd.right = frst.fixup()
+        return scnd.fixup()</span>
+}
+
+func is_heavy[K cmp.Ordered, V any](a, b *Tree[K, V]) bool <span class="cov8" title="1">{
+        // Nodes are are at least 4 machine words,
+        // so we'd run out of memory before this overflows.
+        return delta_q*(a.Len()+1) &gt; delta_p*(b.Len()+1)
+}</span>
+
+func is_single[K cmp.Ordered, V any](a, b *Tree[K, V]) bool <span class="cov8" title="1">{
+        // Nodes are are at least 4 machine words,
+        // so we'd run out of memory before this overflows.
+        return gamma_q*(a.Len()+1) &lt; gamma_p*(b.Len()+1)
+}</span>
+
+func (tree *Tree[K, V]) fixup() *Tree[K, V] <span class="cov8" title="1">{
+        tree.childs = tree.Left().Len() + tree.Right().Len()
+        return tree
+}</span>
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package wbt
+
+import (
+        "cmp"
+        "iter"
+)
+
+// Equal reports whether two trees contain the same key/value pairs.
+func Equal[K cmp.Ordered, V comparable](t1, t2 *Tree[K, V]) bool <span class="cov8" title="1">{
+        if t1 == t2 </span><span class="cov8" title="1">{
+                return true
+        }</span>
+        <span class="cov8" title="1">l1 := t1.Len()
+        l2 := t2.Len()
+        if l1 != l2 </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        <span class="cov8" title="1">n1, s1 := iter.Pull2(t1.Ascend())
+        defer s1()
+        n2, s2 := iter.Pull2(t2.Ascend())
+        defer s2()
+
+        for range l1 </span><span class="cov8" title="1">{
+                k1, v1, _ := n1()
+                k2, v2, _ := n2()
+                if (k1 != k2 &amp;&amp; (k1 == k1 || k2 == k2)) || v1 != v2 </span><span class="cov8" title="1">{
+                        return false
+                }</span>
+        }
+        <span class="cov8" title="1">return true</span>
+}
+
+// Subset reports whether t2 contains every t1 key/value pair.
+func Subset[K cmp.Ordered, V comparable](t1, t2 *Tree[K, V]) bool <span class="cov8" title="1">{
+        if t1 == t2 </span><span class="cov8" title="1">{
+                return true
+        }</span>
+        <span class="cov8" title="1">l1 := t1.Len()
+        if l1 == 0 </span><span class="cov8" title="1">{
+                return true
+        }</span>
+        <span class="cov8" title="1">l2 := t2.Len()
+        if l1 &gt; l2 </span><span class="cov8" title="1">{
+                return false
+        }</span>
+
+        <span class="cov8" title="1">n1, s1 := iter.Pull2(t1.Ascend())
+        defer s1()
+        n2, s2 := iter.Pull2(t2.Ascend())
+        defer s2()
+
+loop1:
+        for ; l1 &lt;= l2 &amp;&amp; l1 &gt; 0; l1-- </span><span class="cov8" title="1">{
+                k1, v1, _ := n1()
+
+                for ; l1 &lt;= l2 &amp;&amp; l2 &gt; 0; l2-- </span><span class="cov8" title="1">{
+                        k2, v2, _ := n2()
+
+                        switch cmp.Compare(k1, k2) </span>{
+                        case -1:<span class="cov8" title="1">
+                                return false</span> // won't find k1 in t2
+                        case +1:<span class="cov8" title="1">
+                                continue</span>
+                        }
+                        <span class="cov8" title="1">if v1 == v2 </span><span class="cov8" title="1">{
+                                continue loop1</span>
+                        }
+                        <span class="cov8" title="1">return false</span> // found k1, v1 != v2
+                }
+                <span class="cov8" title="1">return false</span> // couldn't find k1 in t2
+        }
+        <span class="cov8" title="1">return l1 == 0</span> // checked all k1
+}
+
+// Overlap reports whether t1 contains any keys from t2.
+func Overlap[K cmp.Ordered, V any](t1, t2 *Tree[K, V]) bool <span class="cov8" title="1">{
+        if t1 == nil || t2 == nil </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">if t1 == t2 </span><span class="cov8" title="1">{
+                return true
+        }</span>
+
+        <span class="cov8" title="1">n1, s1 := iter.Pull2(t1.Ascend())
+        defer s1()
+        n2, s2 := iter.Pull2(t2.Ascend())
+        defer s2()
+
+        k1, _, ok1 := n1()
+        k2, _, ok2 := n2()
+        for ok1 &amp;&amp; ok2 </span><span class="cov8" title="1">{
+                switch cmp.Compare(k1, k2) </span>{
+                case -1:<span class="cov8" title="1">
+                        k1, _, ok1 = n1()</span>
+                case +1:<span class="cov8" title="1">
+                        k2, _, ok2 = n2()</span>
+                default:<span class="cov8" title="1">
+                        return true</span>
+                }
+        }
+        <span class="cov8" title="1">return false</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package wbt
+
+import (
+        "cmp"
+        "iter"
+)
+
+// Ascend returns an ascending iterator for this tree.
+func (tree *Tree[K, V]) Ascend() iter.Seq2[K, V] <span class="cov8" title="1">{
+        return func(yield func(K, V) bool) </span><span class="cov8" title="1">{ tree.ascend(yield) }</span>
+}
+
+func (tree *Tree[K, V]) ascend(yield func(K, V) bool) bool <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return true
+        }</span>
+        <span class="cov8" title="1">return tree.left.ascend(yield) &amp;&amp; yield(tree.key, tree.value) &amp;&amp; tree.right.ascend(yield)</span>
+}
+
+// Descend returns a descending iterator for this tree.
+func (tree *Tree[K, V]) Descend() iter.Seq2[K, V] <span class="cov8" title="1">{
+        return func(yield func(K, V) bool) </span><span class="cov8" title="1">{ tree.descend(yield) }</span>
+}
+
+func (tree *Tree[K, V]) descend(yield func(K, V) bool) bool <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return true
+        }</span>
+        <span class="cov8" title="1">return tree.right.descend(yield) &amp;&amp; yield(tree.key, tree.value) &amp;&amp; tree.left.descend(yield)</span>
+}
+
+// AscendCeil returns an ascending iterator for this tree,
+// starting at the least key in this tree greater-than or equal-to pivot.
+func (tree *Tree[K, V]) AscendCeil(pivot K) iter.Seq2[K, V] <span class="cov8" title="1">{
+        return func(yield func(K, V) bool) </span><span class="cov8" title="1">{ tree.ascendCeil(pivot, yield) }</span>
+}
+
+func (tree *Tree[K, V]) ascendCeil(pivot K, yield func(K, V) bool) bool <span class="cov8" title="1">{
+        for tree != nil </span><span class="cov8" title="1">{
+                if !cmp.Less(tree.key, pivot) </span><span class="cov8" title="1">{
+                        return tree.left.ascendCeil(pivot, yield) &amp;&amp; yield(tree.key, tree.value) &amp;&amp; tree.right.ascend(yield)
+                }</span>
+                <span class="cov8" title="1">tree = tree.right</span>
+        }
+        <span class="cov8" title="1">return true</span>
+}
+
+// AscendFloor returns an ascending iterator for this tree,
+// starting at the greatest key in this tree less-than or equal-to pivot.
+func (tree *Tree[K, V]) AscendFloor(pivot K) iter.Seq2[K, V] <span class="cov8" title="1">{
+        return func(yield func(K, V) bool) </span><span class="cov8" title="1">{ tree.ascendFloor(pivot, nil, yield) }</span>
+}
+
+func (tree *Tree[K, V]) ascendFloor(pivot K, node *Tree[K, V], yield func(K, V) bool) bool <span class="cov8" title="1">{
+        for tree != nil </span><span class="cov8" title="1">{
+                if cmp.Less(pivot, tree.key) </span><span class="cov8" title="1">{
+                        return tree.left.ascendFloor(pivot, node, yield) &amp;&amp; yield(tree.key, tree.value) &amp;&amp; tree.right.ascend(yield)
+                }</span>
+                <span class="cov8" title="1">node = tree
+                tree = tree.right</span>
+        }
+        <span class="cov8" title="1">if node != nil </span><span class="cov8" title="1">{
+                return yield(node.key, node.value)
+        }</span>
+        <span class="cov8" title="1">return true</span>
+}
+
+// DescendFloor returns a descending iterator for this tree,
+// starting at the greatest key in this tree less-than or equal-to pivot.
+func (tree *Tree[K, V]) DescendFloor(pivot K) iter.Seq2[K, V] <span class="cov8" title="1">{
+        return func(yield func(K, V) bool) </span><span class="cov8" title="1">{ tree.descendFloor(pivot, yield) }</span>
+}
+
+func (tree *Tree[K, V]) descendFloor(pivot K, yield func(K, V) bool) bool <span class="cov8" title="1">{
+        for tree != nil </span><span class="cov8" title="1">{
+                if !cmp.Less(pivot, tree.key) </span><span class="cov8" title="1">{
+                        return tree.right.descendFloor(pivot, yield) &amp;&amp; yield(tree.key, tree.value) &amp;&amp; tree.left.descend(yield)
+                }</span>
+                <span class="cov8" title="1">tree = tree.left</span>
+        }
+        <span class="cov8" title="1">return true</span>
+}
+
+// DescendCeil returns a descending iterator for this tree,
+// starting at the least key in this tree greater-than or equal-to pivot.
+func (tree *Tree[K, V]) DescendCeil(pivot K) iter.Seq2[K, V] <span class="cov8" title="1">{
+        return func(yield func(K, V) bool) </span><span class="cov8" title="1">{ tree.descendCeil(pivot, nil, yield) }</span>
+}
+
+func (tree *Tree[K, V]) descendCeil(pivot K, node *Tree[K, V], yield func(K, V) bool) bool <span class="cov8" title="1">{
+        for tree != nil </span><span class="cov8" title="1">{
+                if cmp.Less(tree.key, pivot) </span><span class="cov8" title="1">{
+                        return tree.right.descendCeil(pivot, node, yield) &amp;&amp; yield(tree.key, tree.value) &amp;&amp; tree.left.descend(yield)
+                }</span>
+                <span class="cov8" title="1">node = tree
+                tree = tree.left</span>
+        }
+        <span class="cov8" title="1">if node != nil </span><span class="cov8" title="1">{
+                return yield(node.key, node.value)
+        }</span>
+        <span class="cov8" title="1">return true</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package wbt
+
+import "cmp"
+
+// Split partitions this tree around a key. It returns
+// a left tree with keys less than key,
+// a right tree with keys greater than key,
+// and the node for the key
+// (or nil if no such key exists in this tree).
+func (tree *Tree[K, V]) Split(key K) (left, node, right *Tree[K, V]) <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return nil, nil, nil
+        }</span>
+
+        <span class="cov8" title="1">switch cmp.Compare(key, tree.key) </span>{
+        default:<span class="cov8" title="1">
+                return tree.left, tree, tree.right</span>
+
+        case -1:<span class="cov8" title="1">
+                left, node, right = tree.left.Split(key)
+                return left, node, join(right, tree, tree.right)</span>
+
+        case +1:<span class="cov8" title="1">
+                left, node, right = tree.right.Split(key)
+                return join(tree.left, tree, left), node, right</span>
+        }
+}
+
+// Filter returns a tree of nodes for which pred returns true.
+func (tree *Tree[K, V]) Filter(pred func(node *Tree[K, V]) bool) *Tree[K, V] <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">left := tree.left.Filter(pred)
+        right := tree.right.Filter(pred)
+        if pred(tree) </span><span class="cov8" title="1">{
+                return join(left, tree, right)
+        }</span>
+        <span class="cov8" title="1">return join2(left, right)</span>
+}
+
+// Partition returns a tree of nodes for which pred returns true,
+// and a tree of nodes for which it returns false.
+func (tree *Tree[K, V]) Partition(pred func(node *Tree[K, V]) bool) (t, f *Tree[K, V]) <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return nil, nil
+        }</span>
+
+        <span class="cov8" title="1">lt, lf := tree.left.Partition(pred)
+        rt, rf := tree.right.Partition(pred)
+        if pred(tree) </span><span class="cov8" title="1">{
+                return join(lt, tree, rt), join2(lf, rf)
+        }</span>
+        <span class="cov8" title="1">return join2(lt, rt), join(lf, tree, rf)</span>
+}
+
+func join[K cmp.Ordered, V any](left, node, right *Tree[K, V]) *Tree[K, V] <span class="cov8" title="1">{
+        if left == node.left &amp;&amp; right == node.right </span><span class="cov8" title="1">{
+                return node
+        }</span>
+
+        <span class="cov8" title="1">switch </span>{
+        case is_heavy(right, left):<span class="cov8" title="1">
+                copy := *right //nolint:nilaway
+                copy.left = join(left, node, right.left)
+                return copy.left_rebalance()</span>
+
+        case is_heavy(left, right):<span class="cov8" title="1">
+                copy := *left //nolint:nilaway
+                copy.right = join(left.right, node, right)
+                return copy.right_rebalance()</span>
+
+        default:<span class="cov8" title="1">
+                return makeNode(node.key, node.value, left, right)</span>
+        }
+}
+
+func join2[K cmp.Ordered, V any](left, right *Tree[K, V]) *Tree[K, V] <span class="cov8" title="1">{
+        switch </span>{
+        case left == nil:<span class="cov8" title="1">
+                return right</span>
+        case right == nil:<span class="cov8" title="1">
+                return left</span>
+        }
+
+        <span class="cov8" title="1">var heir *Tree[K, V]
+        // Either works; this saves a few allocs.
+        if left.childs &gt; right.childs </span><span class="cov8" title="1">{
+                left, heir = left.DeleteMax()
+        }</span> else<span class="cov8" title="1"> {
+                right, heir = right.DeleteMin()
+        }</span>
+        <span class="cov8" title="1">return join(left, heir, right)</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package wbt
+
+import (
+        "cmp"
+        "slices"
+)
+
+// MakeSet builds a tree from a set of keys.
+func MakeSet[K cmp.Ordered](keys ...K) *Tree[K, struct{}] <span class="cov8" title="1">{
+        if !increasing(keys) </span><span class="cov8" title="1">{
+                keys = slices.Clone(keys)
+                slices.Sort(keys)
+                keys = slices.Compact(keys)
+        }</span>
+        <span class="cov8" title="1">return makeTree[K, struct{}](keys, nil)</span>
+}
+
+// MakeMap builds a tree from a key-value map.
+func MakeMap[K cmp.Ordered, V any](m map[K]V) *Tree[K, V] <span class="cov8" title="1">{
+        i, keys := 0, make([]K, len(m))
+        for key := range m </span><span class="cov8" title="1">{
+                keys[i] = key
+                i++
+        }</span>
+        <span class="cov8" title="1">slices.Sort(keys)
+        return makeTree(keys, m)</span>
+}
+
+func makeTree[K cmp.Ordered, V any](keys []K, m map[K]V) *Tree[K, V] <span class="cov8" title="1">{
+        if len(keys) == 0 </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">mid := len(keys) / 2
+        left := makeTree(keys[:mid], m)
+        right := makeTree(keys[mid+1:], m)
+
+        key := keys[mid]
+        return makeNode(key, m[key], left, right)</span>
+}
+
+func makeNode[K cmp.Ordered, V any](k K, v V, left, right *Tree[K, V]) *Tree[K, V] <span class="cov8" title="1">{
+        node := Tree[K, V]{
+                left:  left,
+                right: right,
+                key:   k,
+                value: v,
+        }
+        return node.fixup()
+}</span>
+
+// Increasing tests if keys are in strictly increasing order.
+func increasing[K cmp.Ordered](keys []K) bool <span class="cov8" title="1">{
+        for i := len(keys) - 1; i &gt; 0; i-- </span><span class="cov8" title="1">{
+                //nolint:nilaway
+                if !cmp.Less(keys[i-1], keys[i]) </span><span class="cov8" title="1">{
+                        return false
+                }</span>
+        }
+        <span class="cov8" title="1">return true</span>
+}
+
+// Collect collects key-value pairs from this tree
+// into a new map and returns it.
+func (tree *Tree[K, V]) Collect() map[K]V <span class="cov8" title="1">{
+        m := make(map[K]V, tree.Len())
+        tree.collect(m)
+        return m
+}</span>
+
+func (tree *Tree[K, V]) collect(m map[K]V) <span class="cov8" title="1">{
+        for tree != nil </span><span class="cov8" title="1">{
+                m[tree.key] = tree.value
+                tree.left.collect(m)
+                tree = tree.right
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package wbt
+
+import "cmp"
+
+// Union returns the set union of two trees,
+// last value wins.
+func Union[K cmp.Ordered, V any](t1, t2 *Tree[K, V]) *Tree[K, V] <span class="cov8" title="1">{
+        switch </span>{
+        case t1 == t2 || t1 == nil:<span class="cov8" title="1">
+                return t2</span>
+        case t2 == nil:<span class="cov8" title="1">
+                return t1</span>
+        }
+        <span class="cov8" title="1">left, _, right := t1.Split(t2.key)
+        left = Union(left, t2.left)
+        right = Union(right, t2.right)
+        return join(left, t2, right)</span>
+}
+
+// Intersection returns the set intersection of two trees,
+// first value wins.
+func Intersection[K cmp.Ordered, V any](t1, t2 *Tree[K, V]) *Tree[K, V] <span class="cov8" title="1">{
+        switch </span>{
+        case t1 == t2:<span class="cov8" title="1">
+                return t1</span>
+        case t1 == nil || t2 == nil:<span class="cov8" title="1">
+                return nil</span>
+        }
+        <span class="cov8" title="1">left, node, right := t1.Split(t2.key)
+        left = Intersection(left, t2.left)
+        right = Intersection(right, t2.right)
+        if node == nil </span><span class="cov8" title="1">{
+                return join2(left, right)
+        }</span>
+        <span class="cov8" title="1">return join(left, node, right)</span>
+}
+
+// Difference returns the set difference of two trees.
+func Difference[K cmp.Ordered, V any](t1, t2 *Tree[K, V]) *Tree[K, V] <span class="cov8" title="1">{
+        switch </span>{
+        case t1 == t2 || t1 == nil:<span class="cov8" title="1">
+                return nil</span>
+        case t2 == nil:<span class="cov8" title="1">
+                return t1</span>
+        }
+        <span class="cov8" title="1">left, _, right := t1.Split(t2.key)
+        left = Difference(left, t2.left)
+        right = Difference(right, t2.right)
+        return join2(left, right)</span>
+}
+
+// SymmetricDifference returns the set symmetric difference of two trees.
+func SymmetricDifference[K cmp.Ordered, V any](t1, t2 *Tree[K, V]) *Tree[K, V] <span class="cov8" title="1">{
+        switch </span>{
+        case t1 == t2:<span class="cov8" title="1">
+                return nil</span>
+        case t1 == nil:<span class="cov8" title="1">
+                return t2</span>
+        case t2 == nil:<span class="cov8" title="1">
+                return t1</span>
+        }
+        <span class="cov8" title="1">left, node, right := t1.Split(t2.key)
+        left = SymmetricDifference(left, t2.left)
+        right = SymmetricDifference(right, t2.right)
+        if node == nil </span><span class="cov8" title="1">{
+                return join(left, t2, right)
+        }</span>
+        <span class="cov8" title="1">return join2(left, right)</span>
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package wbt
+
+import "cmp"
+
+// Select finds the node at index i of this tree and returns it
+// (or nil if i is out of range).
+func (tree *Tree[K, V]) Select(i int) *Tree[K, V] <span class="cov8" title="1">{
+        for tree != nil </span><span class="cov8" title="1">{
+                p := tree.left.Len()
+                switch cmp.Compare(i, p) </span>{
+                case -1:<span class="cov8" title="1">
+                        tree = tree.left</span>
+                case +1:<span class="cov8" title="1">
+                        tree = tree.right
+                        i -= p + 1</span>
+                default:<span class="cov8" title="1">
+                        return tree</span>
+                }
+        }
+        <span class="cov8" title="1">return tree</span>
+}
+
+// Rank finds the rank of key,
+// the number of nodes in this tree less than key.
+//
+//        tree.Rank(tree.Select(i).Key()) ⟹ i, iff 0 ≤ i &lt; tree.Len()
+func (tree *Tree[K, V]) Rank(key K) int <span class="cov8" title="1">{
+        k := 0
+        for tree != nil </span><span class="cov8" title="1">{
+                switch cmp.Compare(key, tree.key) </span>{
+                case -1:<span class="cov8" title="1">
+                        tree = tree.left</span>
+
+                case +1:<span class="cov8" title="1">
+                        k += tree.left.Len() + 1
+                        tree = tree.right</span>
+
+                default:<span class="cov8" title="1">
+                        return k + tree.left.Len()</span>
+                }
+        }
+        <span class="cov8" title="1">return k</span>
+}
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">// Package wbt implements immutable weight-balanced trees.
+package wbt
+
+import "cmp"
+
+// Tree is an immutable weight-balanced tree,
+// a form of self-balancing binary search tree.
+//
+// Use *Tree as a reference type; the zero value for *Tree (nil) is the empty tree:
+//
+//        var empty *wbt.Tree[int, string]
+//        one := empty.Put(1, "one")
+//        one.Has(1) ⟹ true
+//
+// Note: the zero value for Tree{} is a valid — but non-empty — tree.
+type Tree[K cmp.Ordered, V any] struct {
+        left   *Tree[K, V]
+        right  *Tree[K, V]
+        key    K
+        value  V
+        childs int
+}
+
+// Key returns the key at the root of this tree.
+//
+// Note: getting the root key of an empty tree (nil)
+// causes a runtime panic.
+func (tree *Tree[K, V]) Key() K <span class="cov8" title="1">{
+        return tree.key
+}</span>
+
+// Value returns the value at the root of this tree.
+//
+// Note: getting the root value of an empty tree (nil)
+// causes a runtime panic.
+func (tree *Tree[K, V]) Value() V <span class="cov8" title="1">{
+        return tree.value
+}</span>
+
+// Left returns the left subtree of this tree,
+// containing all keys less than its root key.
+//
+// Note: the left subtree of the empty tree is the empty tree (nil).
+func (tree *Tree[K, V]) Left() *Tree[K, V] <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+        <span class="cov8" title="1">return tree.left</span>
+}
+
+// Right returns the right subtree of this tree,
+// containing all keys greater than its root key.
+//
+// Note: the right subtree of the empty tree is the empty tree (nil).
+func (tree *Tree[K, V]) Right() *Tree[K, V] <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+        <span class="cov8" title="1">return tree.right</span>
+}
+
+// Len returns the number of nodes in this tree.
+func (tree *Tree[K, V]) Len() int <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return 0
+        }</span>
+        <span class="cov8" title="1">return 1 + tree.childs</span>
+}
+
+// Min finds the least key in this tree,
+// and returns the node for that key,
+// or nil if this tree is empty.
+func (tree *Tree[K, V]) Min() *Tree[K, V] <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+        <span class="cov8" title="1">for tree.left != nil </span><span class="cov8" title="1">{
+                tree = tree.left
+        }</span>
+        <span class="cov8" title="1">return tree</span>
+}
+
+// Max finds the greatest key in this tree,
+// and returns the node for that key,
+// or nil if this tree is empty.
+func (tree *Tree[K, V]) Max() *Tree[K, V] <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+        <span class="cov8" title="1">for tree.right != nil </span><span class="cov8" title="1">{
+                tree = tree.right
+        }</span>
+        <span class="cov8" title="1">return tree</span>
+}
+
+// Floor finds the greatest key in this tree less-than or equal-to key,
+// and returns the node for that key,
+// or nil if no such key exists in this tree.
+func (tree *Tree[K, V]) Floor(key K) *Tree[K, V] <span class="cov8" title="1">{
+        var node *Tree[K, V]
+        for tree != nil </span><span class="cov8" title="1">{
+                if cmp.Less(key, tree.key) </span><span class="cov8" title="1">{
+                        tree = tree.left
+                }</span> else<span class="cov8" title="1"> {
+                        node = tree
+                        tree = tree.right
+                }</span>
+        }
+        <span class="cov8" title="1">return node</span>
+}
+
+// Ceil finds the least key in this tree greater-than or equal-to key,
+// and returns the node for that key,
+// or nil if no such key exists in this tree.
+func (tree *Tree[K, V]) Ceil(key K) *Tree[K, V] <span class="cov8" title="1">{
+        var node *Tree[K, V]
+        for tree != nil </span><span class="cov8" title="1">{
+                if cmp.Less(tree.key, key) </span><span class="cov8" title="1">{
+                        tree = tree.right
+                }</span> else<span class="cov8" title="1"> {
+                        node = tree
+                        tree = tree.left
+                }</span>
+        }
+        <span class="cov8" title="1">return node</span>
+}
+
+// Get retrieves the value for a given key;
+// found indicates whether key exists in this tree.
+func (tree *Tree[K, V]) Get(key K) (value V, found bool) <span class="cov8" title="1">{
+        // Floor uses 2-way search, which is faster for strings:
+        //   https://go.dev/issue/71270
+        //   https://user.it.uu.se/~arnea/ps/searchproc.pdf
+        // Floor(NaN) returns either nil or NaN.
+        node := tree.Floor(key)
+        if node != nil &amp;&amp; (key == node.key || key != key) </span><span class="cov8" title="1">{
+                return node.value, true
+        }</span>
+        <span class="cov8" title="1">return</span> // zero, false
+}
+
+// Has reports whether key exists in this tree.
+func (tree *Tree[K, V]) Has(key K) bool <span class="cov8" title="1">{
+        _, found := tree.Get(key)
+        return found
+}</span>
+
+// Put returns a modified tree with key set to value.
+//
+//        tree.Put(key, value).Get(key) ⟹ (value, true)
+func (tree *Tree[K, V]) Put(key K, value V) *Tree[K, V] <span class="cov8" title="1">{
+        return tree.Patch(key, func(*Tree[K, V]) (V, bool) </span><span class="cov8" title="1">{
+                return value, true
+        }</span>)
+}
+
+// Add returns a (possibly) modified tree that contains key.
+//
+//        tree.Add(key).Has(key) ⟹ true
+func (tree *Tree[K, V]) Add(key K) *Tree[K, V] <span class="cov8" title="1">{
+        return tree.Patch(key, func(node *Tree[K, V]) (value V, ok bool) </span><span class="cov8" title="1">{
+                return value, node == nil
+        }</span>)
+}
+
+// Patch finds key in this tree, calls update with the node for that key
+// (or nil, if key is not found), and returns a (possibly) modified tree.
+//
+// The update callback can opt to set/update the value for the key,
+// by returning (value, true), or not, by returning false.
+func (tree *Tree[K, V]) Patch(key K, update func(node *Tree[K, V]) (value V, ok bool)) *Tree[K, V] <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                if value, ok := update(tree); ok </span><span class="cov8" title="1">{
+                        return &amp;Tree[K, V]{key: key, value: value}
+                }</span>
+                <span class="cov8" title="1">return nil</span>
+        }
+
+        <span class="cov8" title="1">switch cmp.Compare(key, tree.key) </span>{
+        default:<span class="cov8" title="1">
+                if value, ok := update(tree); ok </span><span class="cov8" title="1">{
+                        copy := *tree
+                        copy.value = value
+                        return &amp;copy
+                }</span>
+                <span class="cov8" title="1">return tree</span>
+
+        case -1:<span class="cov8" title="1">
+                left := tree.left.Patch(key, update)
+                if left == tree.left </span><span class="cov8" title="1">{
+                        return tree
+                }</span>
+                <span class="cov8" title="1">copy := *tree
+                copy.left = left
+                return copy.left_rebalance()</span>
+
+        case +1:<span class="cov8" title="1">
+                right := tree.right.Patch(key, update)
+                if right == tree.right </span><span class="cov8" title="1">{
+                        return tree
+                }</span>
+                <span class="cov8" title="1">copy := *tree
+                copy.right = right
+                return copy.right_rebalance()</span>
+        }
+}
+
+// Delete returns a (possibly) modified tree with key removed from it.
+// The optional pred is called to confirm deletion.
+//
+//        tree.Delete(key).Has(key) ⟹ false
+func (tree *Tree[K, V]) Delete(key K, pred ...func(node *Tree[K, V]) bool) *Tree[K, V] <span class="cov8" title="1">{
+        var p func(*Tree[K, V]) bool
+        if len(pred) &gt; 0 </span><span class="cov8" title="1">{
+                p = pred[0]
+        }</span>
+        <span class="cov8" title="1">return tree.delete(key, p)</span>
+}
+
+func (tree *Tree[K, V]) delete(key K, pred func(node *Tree[K, V]) bool) *Tree[K, V] <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">switch cmp.Compare(key, tree.key) </span>{
+        case -1:<span class="cov8" title="1">
+                left := tree.left.delete(key, pred)
+                if left == tree.left </span><span class="cov8" title="1">{
+                        return tree
+                }</span>
+                <span class="cov8" title="1">copy := *tree
+                copy.left = left
+                return copy.right_rebalance()</span>
+
+        case +1:<span class="cov8" title="1">
+                right := tree.right.delete(key, pred)
+                if right == tree.right </span><span class="cov8" title="1">{
+                        return tree
+                }</span>
+                <span class="cov8" title="1">copy := *tree
+                copy.right = right
+                return copy.left_rebalance()</span>
+
+        default:<span class="cov8" title="1">
+                if pred != nil &amp;&amp; !pred(tree) </span><span class="cov8" title="1">{
+                        return tree
+                }</span>
+
+                <span class="cov8" title="1">switch </span>{
+                case tree.left == nil:<span class="cov8" title="1">
+                        return tree.right</span>
+                case tree.right == nil:<span class="cov8" title="1">
+                        return tree.left</span>
+                }
+
+                <span class="cov8" title="1">copy := *tree
+                var heir *Tree[K, V]
+                // Either works; this saves a few allocs.
+                if copy.left.childs &gt; copy.right.childs </span><span class="cov8" title="1">{
+                        copy.left, heir = copy.left.DeleteMax()
+                        copy.key = heir.key
+                        copy.value = heir.value
+                        return copy.right_rebalance()
+                }</span> else<span class="cov8" title="1"> {
+                        copy.right, heir = copy.right.DeleteMin()
+                        copy.key = heir.key
+                        copy.value = heir.value
+                        return copy.left_rebalance()
+                }</span>
+        }
+}
+
+// DeleteMin returns a modified tree with its least key removed from it,
+// and the removed node.
+func (tree *Tree[K, V]) DeleteMin() (_, node *Tree[K, V]) <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return nil, nil
+        }</span>
+        <span class="cov8" title="1">if tree.left == nil </span><span class="cov8" title="1">{
+                return tree.right, tree
+        }</span>
+        <span class="cov8" title="1">copy := *tree
+        copy.left, node = tree.left.DeleteMin()
+        return copy.right_rebalance(), node</span>
+}
+
+// DeleteMax returns a modified tree with its greatest key removed from it,
+// and the removed node.
+func (tree *Tree[K, V]) DeleteMax() (_, node *Tree[K, V]) <span class="cov8" title="1">{
+        if tree == nil </span><span class="cov8" title="1">{
+                return nil, nil
+        }</span>
+        <span class="cov8" title="1">if tree.right == nil </span><span class="cov8" title="1">{
+                return tree.left, tree
+        }</span>
+        <span class="cov8" title="1">copy := *tree
+        copy.right, node = tree.right.DeleteMax()
+        return copy.left_rebalance(), node</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
